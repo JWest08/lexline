@@ -1,0 +1,591 @@
+/* src/reader/reader.css — Reading Interface
+ *
+ * Highlight/dimming technique (mirrors the comment in reader.js): the
+ * active visual line is an absolutely positioned "highlight band"; the
+ * calm/dimmed rest of the document is covered by absolutely positioned
+ * "scrim" panels whose background equals the theme's page background, so
+ * text underneath blends toward that color at partial opacity rather than
+ * disappearing. Nothing is ever wrapped per visual line — that would break
+ * natural text reflow — the overlay geometry is driven entirely from
+ * layout.js's LineMap by reader.js.
+ *
+ * Motion: kept to <=150ms ease, transform/opacity where the element moves
+ * every step (the highlight band), and skipped entirely under
+ * prefers-reduced-motion. See reader.js's header comment for why the scrim
+ * panels transition top/height directly instead.
+ */
+
+/* OpenDyslexic (SIL Open Font License 1.1) — bundled locally so the
+ * "dyslexia font" options work offline and never fall back to Comic Sans.
+ * See fonts/OFL.txt. font-display:swap keeps text visible during load. */
+@font-face {
+  font-family: "OpenDyslexic";
+  src: url("./fonts/opendyslexic-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "OpenDyslexic";
+  src: url("./fonts/opendyslexic-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "OpenDyslexic";
+  src: url("./fonts/opendyslexic-400-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "OpenDyslexic";
+  src: url("./fonts/opendyslexic-700-italic.woff2") format("woff2");
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+
+.lx-reader-root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  box-sizing: border-box;
+}
+
+.lx-reader-container {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  max-width: var(--lx-text-width, 60ch);
+  margin: 0 auto;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 3em 2em;
+  font-family: var(--lx-font-family, Verdana, Arial, sans-serif);
+  font-size: var(--lx-font-size, 20px);
+  line-height: var(--lx-line-height, 1.8);
+  letter-spacing: var(--lx-letter-spacing, 0.02em);
+  color: var(--lx-fg, #1f2328);
+  background: var(--lx-bg, #fbfbf9);
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.lx-paragraphs {
+  position: relative;
+  z-index: 1;
+}
+
+.lx-paragraph {
+  margin: 0 0 1.4em 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+  white-space: normal;
+  cursor: pointer;
+}
+
+.lx-paragraph:last-child {
+  margin-bottom: 0;
+}
+
+.lx-empty-state {
+  opacity: 0.75;
+  font-style: italic;
+  cursor: default;
+}
+
+/* Themes — deliberately avoid pure black-on-white / pure white-on-black,
+ * per ACCESSIBILITY.md's contrast guidance. Values are an RGB triplet (no
+ * "rgb(...)" wrapper) so the highlight band can apply its own alpha via
+ * rgba(var(--lx-highlight-color), <opacity>). */
+.lx-theme-light {
+  --lx-bg: #fbfbf9;
+  --lx-fg: #1f2328;
+  --lx-highlight-color: 250, 205, 80;
+  --lx-anchor-color: #b8860b;
+}
+
+.lx-theme-dark {
+  --lx-bg: #1c1f24;
+  --lx-fg: #e7e6e2;
+  --lx-highlight-color: 120, 150, 210;
+  --lx-anchor-color: #8fb3e0;
+}
+
+.lx-theme-cream {
+  --lx-bg: #f6ecd9;
+  --lx-fg: #2c2620;
+  --lx-highlight-color: 232, 165, 80;
+  --lx-anchor-color: #a9631a;
+}
+
+.lx-scrim {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 0;
+  background-color: var(--lx-bg, #fbfbf9);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.lx-scrim-far {
+  opacity: var(--lx-dim-alpha, 0.35);
+}
+
+.lx-scrim-near {
+  opacity: var(--lx-dim-alpha-near, 0.15);
+}
+
+.lx-scrim.lx-animated {
+  transition: top 150ms ease, height 150ms ease, opacity 150ms ease;
+}
+
+.lx-highlight-band {
+  position: absolute;
+  left: 0.5em;
+  right: 0.5em;
+  top: 0;
+  height: 0;
+  transform: translateY(0);
+  background-color: rgba(var(--lx-highlight-color, 250, 205, 80), var(--lx-highlight-opacity, 1));
+  border-radius: 0.3em;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.lx-highlight-band.lx-animated {
+  transition: transform 150ms ease, opacity 150ms ease;
+}
+
+.lx-anchor-bar {
+  position: absolute;
+  left: -1em;
+  top: 0;
+  bottom: 0;
+  width: 0.28em;
+  border-radius: 0.14em;
+  background: var(--lx-anchor-color, #b8860b);
+}
+
+/* Active-line dyslexia-font overlay (opt-in). Drawn ABOVE the text (z:3) and
+ * made opaque (solid theme bg + highlight tint) so it fully covers the original
+ * active line, then re-renders that line's text in a dyslexia-friendly stack.
+ * Left/right + inner padding are chosen so its text aligns with the paragraph
+ * text (which starts at the container's 2em padding). */
+.lx-active-font {
+  position: absolute;
+  left: 0.5em;
+  right: 0.5em;
+  top: 0;
+  height: 0;
+  transform: translateY(0);
+  display: none;
+  align-items: center;
+  box-sizing: border-box;
+  padding: 0 1.5em;
+  z-index: 3;
+  font-family: "OpenDyslexic", "Lexend", "Comic Sans MS", "Comic Sans", Verdana, sans-serif;
+  font-size: var(--lx-font-size, 20px);
+  letter-spacing: var(--lx-letter-spacing, 0.02em);
+  color: var(--lx-fg, #1f2328);
+  white-space: nowrap;
+  overflow: visible; /* container's overflow-x:hidden clips at the column edge */
+  border-radius: 0.3em;
+  background:
+    linear-gradient(rgba(var(--lx-highlight-color, 250, 205, 80), var(--lx-highlight-opacity, 1)),
+                    rgba(var(--lx-highlight-color, 250, 205, 80), var(--lx-highlight-opacity, 1))),
+    var(--lx-bg, #fbfbf9);
+  pointer-events: none;
+}
+
+.lx-active-font.lx-on {
+  display: flex;
+}
+
+.lx-active-font.lx-animated {
+  transition: transform 150ms ease;
+}
+
+.lx-reduced-motion .lx-active-font {
+  transition: none !important;
+}
+
+/* Seizure-safety / calm-motion floor: no strobing anywhere, and
+ * prefers-reduced-motion collapses all transitions to instant. */
+.lx-reduced-motion .lx-scrim,
+.lx-reduced-motion .lx-highlight-band,
+.lx-reduced-motion .lx-reader-container {
+  transition: none !important;
+}
+
+.lx-reader-container:focus-visible,
+.lx-paragraph:focus-visible {
+  outline: 2px solid var(--lx-anchor-color, #4a90d9);
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------------
+ * src/ui/controls.js and src/ui/statusIndicator.js styling.
+ * These modules render plain, semantic HTML (fieldset/label/input/select)
+ * so they remain usable even without this stylesheet; the rules below only
+ * make them calmer and easier to scan, per ACCESSIBILITY.md's "low
+ * cognitive load" and "labeled, grouped controls" requirements.
+ * ------------------------------------------------------------------- */
+
+/* Control-panel tokens — explicit for both light and dark so the panel matches
+ * the app shell (index.html) instead of relying on UA defaults. */
+.lx-controls-root {
+  --c-fg: #2c2620;
+  --c-muted: #6c6558;
+  --c-card: #ffffff;
+  --c-line: #e2dccf;
+  --c-accent: #c07a1e;
+  --c-accent-fg: #ffffff;
+  --c-btn: #f2ede2;
+  --c-btn-fg: #2c2620;
+  --c-field: #ffffff;
+  --c-group: #faf7f0;
+  --c-notice: #c2410c;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 14px;
+  color: var(--c-fg);
+}
+
+@media (prefers-color-scheme: dark) {
+  .lx-controls-root {
+    --c-fg: #e7e6e2;
+    --c-muted: #9aa0aa;
+    --c-card: #23262c;
+    --c-line: #333842;
+    --c-accent: #e0a24a;
+    --c-accent-fg: #1a1200;
+    --c-btn: #2b2f36;
+    --c-btn-fg: #e7e6e2;
+    --c-field: #1a1d22;
+    --c-group: #20242b;
+    --c-notice: #e8804a;
+  }
+}
+
+.lx-controls {
+  border: 1px solid var(--c-line);
+  border-radius: 14px;
+  background: var(--c-card);
+  padding: 2px 14px 14px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.05);
+}
+
+.lx-controls > summary {
+  cursor: pointer;
+  padding: 12px 2px;
+  font-weight: 700;
+  font-size: 15px;
+  list-style: none;
+  display: flex;
+  align-items: center;
+}
+.lx-controls > summary::-webkit-details-marker { display: none; }
+.lx-controls > summary::after {
+  content: "";
+  margin-left: auto;
+  width: 0.5em; height: 0.5em;
+  border-right: 2px solid var(--c-muted);
+  border-bottom: 2px solid var(--c-muted);
+  transform: rotate(45deg);
+  transition: transform 150ms ease;
+}
+.lx-controls[open] > summary::after { transform: rotate(-135deg); }
+
+.lx-controls-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.lx-field-group {
+  border: 1px solid var(--c-line);
+  border-radius: 12px;
+  padding: 10px 14px 16px;
+  margin: 0;
+  background: var(--c-group);
+}
+
+.lx-field-group > legend {
+  font-weight: 700;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--c-accent);
+  padding: 0 6px;
+}
+
+.lx-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.lx-row:first-of-type { margin-top: 2px; }
+
+.lx-row-inline {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.55em;
+}
+
+.lx-row label { font-size: 0.95em; }
+
+.lx-row output {
+  color: var(--c-muted);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom range sliders — a slim rounded track with an accent thumb, styled
+ * consistently across WebKit and Firefox instead of the raw UA control. */
+.lx-row input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 22px;
+  background: transparent;
+  cursor: pointer;
+}
+.lx-row input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px; border-radius: 999px; background: var(--c-line);
+}
+.lx-row input[type="range"]::-moz-range-track {
+  height: 6px; border-radius: 999px; background: var(--c-line);
+}
+.lx-row input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  margin-top: -6px;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: var(--c-accent);
+  border: 2px solid var(--c-card);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 100ms ease, box-shadow 100ms ease;
+}
+.lx-row input[type="range"]::-moz-range-thumb {
+  width: 18px; height: 18px; border-radius: 50%;
+  background: var(--c-accent);
+  border: 2px solid var(--c-card);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+.lx-row input[type="range"]:hover::-webkit-slider-thumb { transform: scale(1.14); }
+.lx-row input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.04); }
+.lx-row input[type="range"]:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 4px rgba(192, 122, 30, 0.35);
+}
+.lx-row input[type="range"]:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 4px rgba(192, 122, 30, 0.35);
+}
+
+/* Inline checkboxes rendered as calm toggle switches. */
+.lx-row-inline input[type="checkbox"] {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  width: 40px; height: 22px;
+  border-radius: 999px;
+  background: var(--c-line);
+  cursor: pointer;
+  flex: none;
+  transition: background-color 150ms ease;
+}
+.lx-row-inline input[type="checkbox"]::after {
+  content: "";
+  position: absolute;
+  top: 2px; left: 2px;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  transition: transform 150ms ease;
+}
+.lx-row-inline input[type="checkbox"]:checked { background: var(--c-accent); }
+.lx-row-inline input[type="checkbox"]:checked::after { transform: translateX(18px); }
+.lx-row-inline label { cursor: pointer; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lx-row input[type="range"]::-webkit-slider-thumb,
+  .lx-row-inline input[type="checkbox"],
+  .lx-row-inline input[type="checkbox"]::after { transition: none; }
+}
+
+.lx-row select,
+.lx-row textarea,
+.lx-row input[type="file"] {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  color: var(--c-fg);
+  background: var(--c-field);
+  border: 1px solid var(--c-line);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.lx-row textarea { resize: vertical; }
+.lx-row input[type="file"] { padding: 7px 8px; }
+
+.lx-doc-status {
+  min-height: 1.2em;
+  font-size: 0.88em;
+  color: var(--c-muted);
+}
+
+.lx-doc-status-error {
+  color: var(--c-notice);
+  font-weight: 600;
+}
+
+.lx-privacy-note, .lx-hint { color: var(--c-muted); }
+
+.lx-controls button {
+  font: inherit;
+  font-weight: 600;
+  color: var(--c-btn-fg);
+  background: var(--c-btn);
+  padding: 8px 14px;
+  border-radius: 9px;
+  border: 1px solid var(--c-line);
+  cursor: pointer;
+  transition: filter 120ms ease, transform 60ms ease;
+}
+
+.lx-controls button:hover:not(:disabled) { filter: brightness(0.97); }
+.lx-controls button:active:not(:disabled) { transform: translateY(1px); }
+
+/* Primary actions get the accent fill. */
+#lx-load-pasted,
+#lx-calibrate-btn,
+#lx-preview-btn {
+  color: var(--c-accent-fg);
+  background: var(--c-accent);
+  border-color: transparent;
+}
+#lx-load-pasted:hover:not(:disabled),
+#lx-calibrate-btn:hover:not(:disabled),
+#lx-preview-btn:hover:not(:disabled) { filter: brightness(1.06); }
+
+.lx-controls button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.lx-controls :focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}
+
+.lx-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.4em 0.85em;
+  border-radius: 999px;
+  background: var(--shell-panel, #eef0f2);
+  border: 1px solid var(--shell-line, #ddd6c8);
+  color: var(--shell-fg, #3a3f47);
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 0.85em;
+  font-weight: 500;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.lx-status-dot {
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 50%;
+  background: #9aa3ad;
+  flex: none;
+}
+
+/* Calm, non-alarming palette: warm accent + greys, no red, no flashing. */
+.lx-status-pill[data-state="active"] .lx-status-dot { background: #4a90d9; }
+
+.lx-status-pill[data-state="calibrating"] .lx-status-dot,
+.lx-status-pill[data-state="initializing"] .lx-status-dot { background: #c9a24a; }
+
+.lx-status-pill[data-state="low_confidence"] .lx-status-dot,
+.lx-status-pill[data-state="paused"] .lx-status-dot { background: #9aa3ad; }
+
+/* --- Extra polish ------------------------------------------------------- */
+
+/* Custom caret on selects (replaces the platform dropdown arrow). */
+.lx-row select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 34px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236c6558' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+}
+@media (prefers-color-scheme: dark) {
+  .lx-row select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%239aa0aa' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+}
+
+/* Fields gain a soft accent ring on focus/hover for a more tactile feel. */
+.lx-row select:hover,
+.lx-row textarea:hover,
+.lx-row input[type="file"]:hover { border-color: var(--c-accent); }
+.lx-row select:focus-visible,
+.lx-row textarea:focus-visible {
+  outline: none;
+  border-color: var(--c-accent);
+  box-shadow: 0 0 0 3px rgba(192, 122, 30, 0.22);
+}
+
+/* Primary actions get a little more lift on hover. */
+#lx-load-pasted:hover:not(:disabled),
+#lx-calibrate-btn:hover:not(:disabled),
+#lx-preview-btn:hover:not(:disabled) {
+  box-shadow: 0 4px 12px rgba(192, 122, 30, 0.3);
+}
+
+/* Read-aloud toggle: accent "play" state, calmer "stop" state with a pulse. */
+#lx-read-aloud {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  width: 100%;
+  color: var(--c-accent-fg);
+  background: var(--c-accent);
+  border-color: transparent;
+}
+#lx-read-aloud:hover:not(:disabled) {
+  filter: brightness(1.06);
+  box-shadow: 0 4px 12px rgba(192, 122, 30, 0.3);
+}
+#lx-read-aloud.lx-reading {
+  color: var(--c-btn-fg);
+  background: var(--c-btn);
+  border-color: var(--c-line);
+}
+#lx-read-aloud.lx-reading::before {
+  content: "";
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 50%;
+  background: var(--c-accent);
+  animation: lx-pulse 1.2s ease-in-out infinite;
+}
+@keyframes lx-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #lx-read-aloud.lx-reading::before { animation: none; }
+}

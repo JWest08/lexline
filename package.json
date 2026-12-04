@@ -1,0 +1,11 @@
+{
+  "name": "lexline",
+  "version": "0.1.0",
+  "description": "Local-first dyslexia reading aid with a single-line reading window and optional webcam line-tracking.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "python3 serve.py 8123",
+    "test": "node --test tests/*.test.js"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "lexline-desktop",
+  "version": "0.1.0",
+  "description": "Lexline desktop: a transparent reading-window overlay that sits on top of any app, plus a reader for PDFs/web/text.",
+  "main": "main.js",
+  "scripts": {
+    "sync": "node scripts/sync-shared.js",
+    "start": "npm run sync && electron .",
+    "package": "npm run sync && electron-packager . Lexline --platform=darwin --arch=arm64 --out=dist --overwrite --app-bundle-id=com.lexline.desktop --app-version=0.1.0 --ignore=\"(^/dist$|^/node_modules$|^/tests$|^/\\.|\\.md$)\""
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.0",
+    "electron": "^33.0.0"
+  }
+}

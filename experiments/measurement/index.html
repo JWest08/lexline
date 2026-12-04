@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Reading Window — Gaze Line-Tracker Experiment</title>
+<style>
+  :root {
+    --bg: #14161a; --fg: #e8e8ea; --muted: #9aa0aa; --panel: #1d2026;
+    --accent: #6ea8fe; --true: #3fb950; --a: #f0883e; --b: #6ea8fe; --raw: #8b8b8b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font: 15px/1.5 -apple-system, system-ui, sans-serif;
+    background: var(--bg); color: var(--fg); padding: 16px;
+  }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 12px; font-size: 13px; }
+  .bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  button {
+    background: var(--accent); color: #08111f; border: 0; border-radius: 8px;
+    padding: 8px 14px; font-weight: 600; cursor: pointer;
+  }
+  button:disabled { background: #333842; color: #6b7280; cursor: not-allowed; }
+  select { background: var(--panel); color: var(--fg); border: 1px solid #333842; border-radius: 8px; padding: 7px; }
+  #status { color: var(--muted); font-size: 13px; min-height: 18px; }
+  .stage { position: relative; display: flex; gap: 20px; }
+  #passage {
+    position: relative; background: var(--panel); border-radius: 12px; padding: 18px 26px;
+    width: 640px; max-width: 100%; font-size: 21px; line-height: 2.0;
+  }
+  .line { padding: 2px 8px; border-radius: 6px; transition: background .12s, color .12s; color: #c7ccd4; }
+  .line.true { background: rgba(63,185,80,.18); color: #fff; box-shadow: inset 3px 0 0 var(--true); }
+  /* ruler with live markers to the right of the text */
+  #ruler { position: relative; width: 150px; flex: none; }
+  .marker {
+    position: absolute; left: 0; transform: translateY(-50%);
+    font-size: 11px; padding: 1px 6px; border-radius: 4px; white-space: nowrap;
+    transition: top .08s linear;
+  }
+  #mTrue { background: var(--true); color: #06210d; }
+  #mA { background: var(--a); color: #2a1400; left: 44px; }
+  #mB { background: var(--b); color: #08111f; left: 84px; }
+  #mRaw { width: 10px; height: 10px; padding: 0; border-radius: 50%; background: var(--raw); left: 130px; }
+  .aside { position: fixed; right: 16px; bottom: 16px; text-align: right; }
+  #cam { width: 180px; border-radius: 10px; transform: scaleX(-1); border: 1px solid #333842; }
+  #face { font-size: 12px; color: var(--muted); }
+  #metrics { font-variant-numeric: tabular-nums; color: var(--fg); font-size: 13px; margin-top: 8px; }
+  #calibOverlay { display: none; position: fixed; inset: 0; background: rgba(10,11,13,.92); z-index: 50; }
+  #calibDot {
+    position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%;
+    background: var(--accent); box-shadow: 0 0 0 6px rgba(110,168,254,.2);
+  }
+  #calibDot.settle { background: #fff; }
+  #results { display: none; background: var(--panel); border-radius: 12px; padding: 14px 18px; margin-top: 16px; max-width: 640px; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid #2a2e36; }
+  th { color: var(--muted); font-weight: 600; }
+  #resNote { color: var(--muted); font-size: 12px; margin-top: 8px; }
+  .legend { font-size: 12px; color: var(--muted); }
+  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: middle; margin: 0 3px 0 10px; }
+</style>
+</head>
+<body>
+  <h1>Reading Window — gaze line-tracker experiment</h1>
+  <p class="sub">MediaPipe webcam gaze → known passage read at a fixed pace (ground truth) → <b>naive nearest-line</b> vs <b>HMM + drift correction</b>. Open via <b>http://localhost:8123</b> so the webcam is allowed.</p>
+
+  <div class="bar">
+    <button id="startBtn">1 · Start camera</button>
+    <button id="calibrateBtn" disabled>2 · Calibrate (9 dots)</button>
+    <button id="readBtn" disabled>3 · Read passage</button>
+    <label style="color:var(--muted);font-size:13px;">pace
+      <select id="dwell">
+        <option value="3200">slow (3.2s/line)</option>
+        <option value="2600" selected>medium (2.6s/line)</option>
+        <option value="2000">fast (2.0s/line)</option>
+      </select>
+    </label>
+    <button id="exportBtn">Export JSON</button>
+  </div>
+  <div id="status">Click “Start camera”.</div>
+
+  <div class="stage" style="margin-top:14px;">
+    <div id="passage"></div>
+    <div id="ruler">
+      <div class="marker" id="mTrue" style="top:0">true</div>
+      <div class="marker" id="mA" style="top:0">A</div>
+      <div class="marker" id="mB" style="top:0">B</div>
+      <div class="marker" id="mRaw" style="top:0"></div>
+    </div>
+  </div>
+  <div id="metrics"></div>
+  <div class="legend">
+    <span class="sw" style="background:var(--true)"></span>true (highlight)
+    <span class="sw" style="background:var(--a)"></span>A nearest-line
+    <span class="sw" style="background:var(--b)"></span>B HMM
+    <span class="sw" style="background:var(--raw)"></span>raw gaze
+  </div>
+
+  <div id="results">
+    <table id="resTable"></table>
+    <div id="resNote"></div>
+  </div>
+
+  <div class="aside">
+    <video id="cam" playsinline muted></video>
+    <div id="face">face: —</div>
+  </div>
+
+  <div id="calibOverlay"><div id="calibDot"></div></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

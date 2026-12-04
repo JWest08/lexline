@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Welcome to Lexline</title>
+<style>
+  :root{
+    --bg:#f6ecd9; --ink:#2a2620; --muted:#6b6355; --card:#fffaf0;
+    --line:#e6d9bf; --accent:#b4612a; --band:rgba(255,208,120,0.22);
+    --key:#efe2c6;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
+    font-size:17px; line-height:1.6; letter-spacing:.01em;
+    display:flex; justify-content:center;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:720px; width:100%; padding:40px 32px 48px;}
+  .brand{display:flex; align-items:center; gap:12px; margin-bottom:6px;}
+  .logo{width:34px;height:34px;border-radius:9px;
+    background:linear-gradient(145deg,#d98a3d,#b4612a);
+    box-shadow:0 2px 8px rgba(150,90,30,.35); flex:none;
+    display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;}
+  h1{font-size:26px; margin:0; letter-spacing:-.01em;}
+  .sub{color:var(--muted); margin:4px 0 24px; font-size:16px;}
+
+  /* ---- live mini-demo ---- */
+  .demo{position:relative; background:var(--card); border:1px solid var(--line);
+    border-radius:14px; padding:26px 30px; overflow:hidden; cursor:none;
+    box-shadow:0 1px 3px rgba(80,60,20,.06);}
+  .demo p{margin:0 0 14px; font-family:Georgia,"Times New Roman",serif; font-size:19px; line-height:2.0; color:#3a342b;}
+  .demo p:last-child{margin-bottom:0;}
+  #band{position:absolute; left:0; right:0; height:40px; pointer-events:none;
+    background:var(--band); border-top:1px solid rgba(220,170,90,.5);
+    border-bottom:1px solid rgba(220,170,90,.5);
+    box-shadow:0 0 0 1000px rgba(42,38,32,0.30);
+    top:60px; transition:top .05s linear; opacity:0;}
+  .demo.live #band{opacity:1;}
+  .demohint{position:absolute; left:50%; bottom:12px; transform:translateX(-50%);
+    font-size:13px; color:var(--muted); background:rgba(255,250,240,.9);
+    padding:4px 12px; border-radius:999px; pointer-events:none;
+    border:1px solid var(--line);}
+  .demo.live .demohint{opacity:0; transition:opacity .3s;}
+
+  /* ---- hotkey cards ---- */
+  h2{font-size:14px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted);
+    margin:30px 0 12px;}
+  .cards{display:grid; gap:12px;}
+  .card{display:flex; align-items:flex-start; gap:16px; background:var(--card);
+    border:1px solid var(--line); border-radius:12px; padding:16px 18px;}
+  .keys{flex:none; display:flex; gap:5px; padding-top:2px;}
+  kbd{display:inline-block; background:var(--key); border:1px solid var(--line);
+    border-bottom-width:2px; border-radius:7px; padding:5px 9px; font-size:14px;
+    font-family:inherit; font-weight:600; color:var(--ink); min-width:30px; text-align:center;}
+  .card .t{flex:1;}
+  .card .t b{font-size:16px;}
+  .card .t span{display:block; color:var(--muted); font-size:15px; margin-top:2px;}
+
+  .actions{display:flex; gap:12px; margin-top:28px; flex-wrap:wrap;}
+  button{font:inherit; font-weight:600; border-radius:10px; padding:12px 20px; cursor:pointer;
+    border:1px solid var(--line); background:var(--card); color:var(--ink); transition:.15s;}
+  button:hover{background:#fff;}
+  button.primary{background:var(--accent); border-color:var(--accent); color:#fff;}
+  button.primary:hover{background:#9c5223;}
+  .foot{color:var(--muted); font-size:13px; margin-top:18px;}
+  .steplabel{font-size:14px; text-transform:uppercase; letter-spacing:.08em; color:var(--accent);
+    font-weight:700; margin:30px 0 10px;}
+  .step{display:flex; gap:16px; align-items:center; flex-wrap:wrap;
+    background:linear-gradient(135deg, rgba(180,97,42,.10), rgba(217,138,61,.06));
+    border:1.5px solid var(--accent); border-radius:14px; padding:18px 20px;}
+  .step .st{flex:1; min-width:220px;}
+  .step .st b{font-size:17px;}
+  .step .st span{display:block; color:var(--muted); font-size:15px; margin-top:3px;}
+  .step .done{display:none; color:var(--accent); font-weight:700; font-size:15px;}
+  .step.done-on .done{display:block;}
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#211d17; --ink:#f0e7d6; --muted:#b5a98f; --card:#2b261e;
+      --line:#423a2c; --accent:#e08a42; --key:#3a3426;
+    }
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="brand">
+      <div class="logo">L</div>
+      <h1>Welcome to Lexline</h1>
+    </div>
+    <p class="sub">A calm reading band that sits on top of everything — one line lit, the rest dimmed away.</p>
+
+    <div class="demo" id="demo">
+      <p>Reading one line at a time keeps your eyes from slipping between rows.</p>
+      <p>The bright band marks where you are. Everything else fades back, so there is only one clear place to rest.</p>
+      <p>On the desktop this floats over any app — an article, a PDF, an email — and drops away the moment you turn it off.</p>
+      <div id="band"></div>
+      <div class="demohint">↑ move your pointer over this text</div>
+    </div>
+
+    <p class="steplabel">Step 1 · Make text yours</p>
+    <div class="step" id="step-personalize">
+      <div class="st">
+        <b>Set up your reading profile</b>
+        <span>A quick 2-minute eye test — pick the font, spacing, colour and focus style that read easiest for you. It shapes every page and the reading band itself.</span>
+        <span class="done">✓ Profile saved — you can redo it anytime with ⌘⇧P.</span>
+      </div>
+      <button class="primary" id="startEyeTest">Start the eye test →</button>
+    </div>
+
+    <p class="steplabel">Step 2 · The shortcuts</p>
+    <div class="cards">
+      <div class="card">
+        <div class="keys"><kbd>⌘</kbd><kbd>⇧</kbd><kbd>L</kbd></div>
+        <div class="t"><b>Reading band on / off</b>
+          <span>Dims the screen and lights one line that follows your pointer, over any app. Press again and it vanishes — your screen is exactly as it was.</span></div>
+      </div>
+      <div class="card">
+        <div class="keys"><kbd>⌘</kbd><kbd>⇧</kbd><kbd>O</kbd></div>
+        <div class="t"><b>Read aloud, from the pointer down</b>
+          <span>Reads the text under the band out loud at your pace, the band following each line. Move the pointer to stop. First use asks for Screen Recording permission.</span></div>
+      </div>
+      <div class="card">
+        <div class="keys"><kbd>⌘</kbd><kbd>⇧</kbd><kbd>R</kbd></div>
+        <div class="t"><b>Open the Reader</b>
+          <span>Load a PDF, a web page, or pasted text into a clean reading window with the same band and read-aloud.</span></div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="primary" id="openReader">Open the Reader</button>
+      <button id="done">Got it — I'll use the shortcuts</button>
+    </div>
+    <p class="foot">Prefer buttons to shortcuts? A small <strong>floating widget</strong> sits at the right edge of your screen with all of these — drag it anywhere, or hide it with <kbd style="padding:2px 6px;min-width:0">⌘</kbd> <kbd style="padding:2px 6px;min-width:0">⇧</kbd> <kbd style="padding:2px 6px;min-width:0">W</kbd>. Reopen this guide anytime with <kbd style="padding:2px 6px;min-width:0">⌘</kbd> <kbd style="padding:2px 6px;min-width:0">⇧</kbd> <kbd style="padding:2px 6px;min-width:0">H</kbd>.</p>
+  </div>
+
+<script type="module">
+  // Live mini-demo: a band that follows the pointer inside the demo panel only.
+  const demo = document.getElementById("demo");
+  const band = document.getElementById("band");
+  const H = 40;
+  demo.addEventListener("mousemove", (e) => {
+    demo.classList.add("live");
+    const r = demo.getBoundingClientRect();
+    let top = e.clientY - r.top - H / 2;
+    top = Math.max(0, Math.min(r.height - H, top));
+    band.style.top = top + "px";
+  });
+  demo.addEventListener("mouseleave", () => demo.classList.remove("live"));
+
+  const api = window.lexDesktop || {};
+
+  // Step 1 — the personalized reading profile is part of onboarding.
+  const stepEl = document.getElementById("step-personalize");
+  const eyeBtn = document.getElementById("startEyeTest");
+  eyeBtn.addEventListener("click", () => api.openPersonalize?.());
+  // When the eye test saves, reflect it here.
+  api.onProfileUpdated?.(() => {
+    stepEl.classList.add("done-on");
+    eyeBtn.textContent = "Redo eye test";
+    eyeBtn.classList.remove("primary");
+  });
+
+  document.getElementById("openReader").addEventListener("click", () => {
+    api.openReaderNow?.();
+    api.tutorialDone?.();
+  });
+  document.getElementById("done").addEventListener("click", () => {
+    api.tutorialDone?.();
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Lexline Overlay</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:transparent;
+    font-family:system-ui,-apple-system,"Segoe UI",sans-serif;}
+  /* In Electron the window is transparent (you see the app underneath). In a
+     plain browser there's no app below, so a faux page is shown for demo. */
+  #demo-bg{position:fixed;inset:0;display:none;background:#fff;color:#222;
+    font-family:Georgia,serif;font-size:20px;line-height:1.9;padding:60px 12vw;overflow:hidden;}
+  body.demo #demo-bg{display:block;}
+  #root{position:fixed;inset:0;z-index:10;pointer-events:none;display:none;
+    /* profile-driven; set by overlay.js applyOverlayProfile() */
+    --dim-bg:rgba(12,14,18,0.6); --dim-blur:none;
+    --band-bg:rgba(255,208,120,0.18); --band-br:rgba(255,220,150,.38); --band-under:transparent;}
+  /* Two panels dim/blur everything above and below the reading band. Using real
+     panels (not a box-shadow) lets the "blur the rest" focus style actually
+     blur the apps underneath via backdrop-filter. */
+  .dim{position:fixed;left:0;right:0;top:0;height:0;
+    background:var(--dim-bg);backdrop-filter:var(--dim-blur);-webkit-backdrop-filter:var(--dim-blur);
+    transition:top .05s linear,height .05s linear;}
+  #band{position:fixed;left:0;right:0;top:0;height:46px;
+    background:var(--band-bg);border-top:1px solid var(--band-br);
+    border-bottom:1px solid var(--band-br);
+    box-shadow:inset 0 -3px 0 0 var(--band-under);
+    transition:top .05s linear,height .05s linear;}
+  #hint{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:11;
+    background:rgba(20,22,26,.82);color:#fff;font-size:13px;padding:8px 14px;border-radius:999px;
+    pointer-events:none;opacity:0;transition:opacity .4s ease;}
+  #hint.show{opacity:1;}
+</style>
+</head>
+<body>
+  <div id="demo-bg">
+    <h1>Reading on any app</h1>
+    <p>This faux page stands in for whatever is on your screen — a browser, a PDF, a document. Move your pointer and the bright reading band follows it, while everything else dims away.</p>
+    <p>On the real desktop this window is transparent and sits on top of your other apps, so it feels built in. Press the hotkey and the overlay simply drops, leaving your screen exactly as it was.</p>
+    <p>Because the overlay floats above other apps, it works the same everywhere: an article, a research PDF, an email, a wiki. The focus band gives your eyes one clear place to rest, line after line.</p>
+    <p>It can't read the words underneath it, so it won't turn pages or read aloud on its own — that's what Reader mode is for. Here, it's a calm spotlight you guide yourself.</p>
+  </div>
+
+  <div id="root">
+    <div id="dimTop" class="dim"></div>
+    <div id="dimBot" class="dim"></div>
+    <div id="band"></div>
+  </div>
+  <div id="hint">Reading mode on — move your pointer · ⌘⇧L to drop it</div>
+
+  <script type="module" src="./overlay.js"></script>
+</body>
+</html>

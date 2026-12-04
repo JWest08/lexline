@@ -1,0 +1,294 @@
+{
+  "description": "Replay fixture: clean reading sweep across 10 lines, one noisy single-frame spike mid-sweep, a 20-frame face-loss gap (~1600ms, exceeds default pauseAfterMs=1500), then a resumed clean signal to exercise recovery. Frame interval 80ms to match app.js's DETECT_INTERVAL_MS.",
+  "lineCenters": [
+    30,
+    60,
+    90,
+    120,
+    150,
+    180,
+    210,
+    240,
+    270,
+    300
+  ],
+  "frames": [
+    {
+      "type": "gaze",
+      "rawY": 30,
+      "timestamp": 80
+    },
+    {
+      "type": "gaze",
+      "rawY": 37.5,
+      "timestamp": 160
+    },
+    {
+      "type": "gaze",
+      "rawY": 42,
+      "timestamp": 240
+    },
+    {
+      "type": "gaze",
+      "rawY": 50,
+      "timestamp": 320
+    },
+    {
+      "type": "gaze",
+      "rawY": 55.5,
+      "timestamp": 400
+    },
+    {
+      "type": "gaze",
+      "rawY": 63.5,
+      "timestamp": 480
+    },
+    {
+      "type": "gaze",
+      "rawY": 68,
+      "timestamp": 560
+    },
+    {
+      "type": "gaze",
+      "rawY": 75.5,
+      "timestamp": 640
+    },
+    {
+      "type": "gaze",
+      "rawY": 82.5,
+      "timestamp": 720
+    },
+    {
+      "type": "gaze",
+      "rawY": 88,
+      "timestamp": 800
+    },
+    {
+      "type": "gaze",
+      "rawY": 95,
+      "timestamp": 880
+    },
+    {
+      "type": "gaze",
+      "rawY": 102.5,
+      "timestamp": 960
+    },
+    {
+      "type": "gaze",
+      "rawY": 107,
+      "timestamp": 1040
+    },
+    {
+      "type": "gaze",
+      "rawY": 115,
+      "timestamp": 1120
+    },
+    {
+      "type": "gaze",
+      "rawY": 120.5,
+      "timestamp": 1200
+    },
+    {
+      "type": "gaze",
+      "rawY": 295,
+      "note": "noisy spike: gaze briefly reads as far-away line",
+      "timestamp": 1280
+    },
+    {
+      "type": "gaze",
+      "rawY": 128.5,
+      "timestamp": 1360
+    },
+    {
+      "type": "gaze",
+      "rawY": 133,
+      "timestamp": 1440
+    },
+    {
+      "type": "gaze",
+      "rawY": 140.5,
+      "timestamp": 1520
+    },
+    {
+      "type": "gaze",
+      "rawY": 147.5,
+      "timestamp": 1600
+    },
+    {
+      "type": "gaze",
+      "rawY": 153,
+      "timestamp": 1680
+    },
+    {
+      "type": "gaze",
+      "rawY": 160,
+      "timestamp": 1760
+    },
+    {
+      "type": "gaze",
+      "rawY": 167.5,
+      "timestamp": 1840
+    },
+    {
+      "type": "gaze",
+      "rawY": 172,
+      "timestamp": 1920
+    },
+    {
+      "type": "gaze",
+      "rawY": 180,
+      "timestamp": 2000
+    },
+    {
+      "type": "gaze",
+      "rawY": 185.5,
+      "timestamp": 2080
+    },
+    {
+      "type": "gaze",
+      "rawY": 193.5,
+      "timestamp": 2160
+    },
+    {
+      "type": "gaze",
+      "rawY": 198,
+      "timestamp": 2240
+    },
+    {
+      "type": "gaze",
+      "rawY": 205.5,
+      "timestamp": 2320
+    },
+    {
+      "type": "gaze",
+      "rawY": 212.5,
+      "timestamp": 2400
+    },
+    {
+      "type": "gaze",
+      "rawY": 218,
+      "timestamp": 2480
+    },
+    {
+      "type": "lost",
+      "note": "face-loss gap begins",
+      "timestamp": 2560
+    },
+    {
+      "type": "lost",
+      "timestamp": 2640
+    },
+    {
+      "type": "lost",
+      "timestamp": 2720
+    },
+    {
+      "type": "lost",
+      "timestamp": 2800
+    },
+    {
+      "type": "lost",
+      "timestamp": 2880
+    },
+    {
+      "type": "lost",
+      "timestamp": 2960
+    },
+    {
+      "type": "lost",
+      "timestamp": 3040
+    },
+    {
+      "type": "lost",
+      "timestamp": 3120
+    },
+    {
+      "type": "lost",
+      "timestamp": 3200
+    },
+    {
+      "type": "lost",
+      "timestamp": 3280
+    },
+    {
+      "type": "lost",
+      "timestamp": 3360
+    },
+    {
+      "type": "lost",
+      "timestamp": 3440
+    },
+    {
+      "type": "lost",
+      "timestamp": 3520
+    },
+    {
+      "type": "lost",
+      "timestamp": 3600
+    },
+    {
+      "type": "lost",
+      "timestamp": 3680
+    },
+    {
+      "type": "lost",
+      "timestamp": 3760
+    },
+    {
+      "type": "lost",
+      "timestamp": 3840
+    },
+    {
+      "type": "lost",
+      "timestamp": 3920
+    },
+    {
+      "type": "lost",
+      "timestamp": 4000
+    },
+    {
+      "type": "lost",
+      "timestamp": 4080
+    },
+    {
+      "type": "gaze",
+      "rawY": 218,
+      "timestamp": 4160
+    },
+    {
+      "type": "gaze",
+      "rawY": 219,
+      "timestamp": 4240
+    },
+    {
+      "type": "gaze",
+      "rawY": 220,
+      "timestamp": 4320
+    },
+    {
+      "type": "gaze",
+      "rawY": 221,
+      "timestamp": 4400
+    },
+    {
+      "type": "gaze",
+      "rawY": 222,
+      "timestamp": 4480
+    },
+    {
+      "type": "gaze",
+      "rawY": 223,
+      "timestamp": 4560
+    },
+    {
+      "type": "gaze",
+      "rawY": 224,
+      "timestamp": 4640
+    },
+    {
+      "type": "gaze",
+      "rawY": 225,
+      "timestamp": 4720
+    }
+  ]
+}

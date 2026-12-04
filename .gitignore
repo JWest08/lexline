@@ -1,0 +1,17 @@
+# Dependencies & build output
+node_modules/
+desktop/dist/
+desktop/out/
+
+# Generated: synced from overlay/ by desktop/scripts/sync-shared.js on start/package
+desktop/renderer/shared/
+
+# macOS / editor cruft
+.DS_Store
+*.log
+.vscode/
+.idea/
+
+# Release staging (zips are uploaded as GitHub Release assets, not committed)
+release/
+*.zip

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Lexline</title>
+<style>
+  :root{
+    --ink:#2a2620; --pill:#fffaf0; --pill-br:#e6d9bf;
+    --accent:#b4612a; --on:#2e7d4f;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;background:transparent;overflow:hidden;
+    font-family:"Segoe UI",system-ui,-apple-system,sans-serif;}
+  /* The whole pill is a drag handle; buttons opt out so they stay clickable. */
+  .pill{
+    -webkit-app-region:drag; user-select:none;
+    width:52px; margin:0 auto; padding:8px 0;
+    background:rgba(255,250,240,0.96);
+    border:1px solid var(--pill-br); border-radius:26px;
+    box-shadow:0 6px 20px rgba(60,40,15,.28);
+    display:flex; flex-direction:column; align-items:center; gap:6px;
+    backdrop-filter:saturate(1.1) blur(2px);
+  }
+  .logo{width:30px;height:30px;border-radius:9px;flex:none;
+    background:linear-gradient(145deg,#d98a3d,#b4612a);
+    display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:16px;
+    box-shadow:0 1px 4px rgba(150,90,30,.4);}
+  .sep{width:28px;height:1px;background:var(--pill-br);margin:1px 0;}
+  button{
+    -webkit-app-region:no-drag;
+    width:38px; height:38px; border-radius:11px; cursor:pointer;
+    border:1px solid transparent; background:transparent; color:var(--ink);
+    display:flex; align-items:center; justify-content:center; transition:.13s;
+    position:relative;
+  }
+  button:hover{background:#f1e6cf;}
+  button:active{transform:scale(.92);}
+  button svg{width:20px;height:20px;display:block;}
+  /* Band-toggle lit state */
+  #band.on{background:var(--on);border-color:var(--on);color:#fff;}
+  #band.on:hover{background:#276a43;}
+  /* tiny tooltip */
+  button[data-tip]:hover::after{
+    content:attr(data-tip); position:absolute; right:46px; top:50%; transform:translateY(-50%);
+    white-space:nowrap; background:#2a2620; color:#fff; font-size:12px; padding:4px 9px;
+    border-radius:7px; pointer-events:none; box-shadow:0 2px 8px rgba(0,0,0,.25);
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --ink:#f0e7d6; --pill:#2b261e; --pill-br:#423a2c;
+    }
+    .pill{background:rgba(40,35,27,0.96);}
+    button:hover{background:#3a3426;}
+    button[data-tip]:hover::after{background:#0e0c08;}
+  }
+</style>
+</head>
+<body>
+  <div class="pill">
+    <div class="logo" title="Lexline">L</div>
+    <div class="sep"></div>
+
+    <button id="band" data-tip="Reading band  ⌘⇧L" aria-label="Toggle reading band">
+      <!-- lines with a lit middle line -->
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M4 7h16" opacity=".4"/><path d="M4 12h16"/><path d="M4 17h12" opacity=".4"/>
+      </svg>
+    </button>
+
+    <button id="autofind" data-tip="Auto-track text  ⌘⇧F" aria-label="Find the text and track it hands-free">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="7"/><path d="M21 21l-3.5-3.5"/><path d="M8 11h6" opacity=".9"/>
+      </svg>
+    </button>
+
+    <button id="ocr" data-tip="Read aloud  ⌘⇧O" aria-label="Read the screen aloud, hands-free">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M19 6a8 8 0 0 1 0 12" opacity=".5"/>
+      </svg>
+    </button>
+
+    <button id="reader" data-tip="Open Reader  ⌘⇧R" aria-label="Open the reader">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 5c3-1.5 6-1.5 9 0v14c-3-1.5-6-1.5-9 0zM21 5c-3-1.5-6-1.5-9 0v14c3-1.5 6-1.5 9 0z"/>
+      </svg>
+    </button>
+
+    <div class="sep"></div>
+    <button id="personalize" data-tip="Personalize  ⌘⇧P" aria-label="Personalize fonts, spacing and colour">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3.2"/>
+        <path d="M12 3v2.2M12 18.8V21M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M3 12h2.2M18.8 12H21M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/>
+      </svg>
+    </button>
+    <button id="help" data-tip="How it works  ⌘⇧H" aria-label="Help and shortcuts">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9"/><path d="M9.2 9a2.8 2.8 0 0 1 5.4 1c0 1.8-2.6 2-2.6 3.6"/><path d="M12 17h.01"/>
+      </svg>
+    </button>
+  </div>
+
+<script>
+  const api = window.lexDesktop || {};
+  const bandBtn = document.getElementById("band");
+  const act = (a) => () => api.widgetAction?.(a);
+  bandBtn.addEventListener("click", act("toggle-reading"));
+  document.getElementById("autofind").addEventListener("click", act("auto-find"));
+  document.getElementById("ocr").addEventListener("click", act("ocr"));
+  document.getElementById("reader").addEventListener("click", act("open-reader"));
+  document.getElementById("personalize").addEventListener("click", act("personalize"));
+  document.getElementById("help").addEventListener("click", act("help"));
+  // Reflect whether the reading band is currently on.
+  api.onReadingState?.((on) => bandBtn.classList.toggle("on", on));
+</script>
+</body>
+</html>

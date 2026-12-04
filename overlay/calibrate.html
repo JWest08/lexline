@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lexline — find your reading setup</title>
+<style>
+  :root{
+    --accent:#c07a1e;--bg:#ece7dd;--card:#fff;--fg:#2c2620;--muted:#6c6558;--line:#ddd6c8;
+    --dys:"OpenDyslexic","Lexend","Comic Sans MS","Comic Sans",Verdana,sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--fg);}
+  .wrap{max-width:900px;margin:0 auto;padding:26px 20px 70px;}
+  .bar{height:6px;background:#ddd6c8;border-radius:99px;overflow:hidden;margin:4px 0 24px;}
+  .bar>i{display:block;height:100%;background:var(--accent);width:0;transition:width .25s ease;}
+  h1{font-size:26px;margin:0 0 6px;letter-spacing:-.01em;}
+  .prompt{font-size:20px;font-weight:600;margin:0 0 4px;}
+  .sub{color:var(--muted);margin:0 0 18px;font-size:14px;}
+  .cards{display:grid;gap:14px;grid-template-columns:1fr 1fr;}
+  .cards.three{grid-template-columns:1fr 1fr 1fr;}
+  .cards.stack{grid-template-columns:1fr;}
+  .cards.palette{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));}
+  @media(max-width:720px){.cards,.cards.three{grid-template-columns:1fr;}}
+  .card{position:relative;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:14px;
+    padding:8px;cursor:pointer;font:inherit;color:var(--fg);transition:border-color .12s,transform .06s,box-shadow .12s;}
+  .card:hover{border-color:#cdbfa0;box-shadow:0 6px 18px rgba(0,0,0,.08);}
+  .card:focus-visible{outline:3px solid var(--accent);outline-offset:2px;}
+  .card:active{transform:translateY(1px);}
+  .card .num{position:absolute;top:8px;right:10px;z-index:2;font-size:12px;color:#8a8372;background:rgba(255,255,255,.85);border-radius:6px;padding:1px 7px;}
+  .card .cap{font-size:12px;color:var(--muted);padding:6px 10px 2px;font-weight:600;}
+  .sampleBox{margin:0;border-radius:8px;overflow:hidden;}
+  .sampleBox .sample{margin:0 auto;}
+  .btns{display:flex;gap:12px;align-items:center;margin-top:20px;flex-wrap:wrap;}
+  .btn{font:inherit;font-weight:600;border-radius:10px;padding:11px 18px;border:1px solid var(--line);background:#f2ede2;color:var(--fg);cursor:pointer;}
+  .btn.primary{background:var(--accent);color:#fff;border-color:transparent;}
+  .btn.ghost{background:transparent;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;}
+  .intro p,.result p{font-size:17px;line-height:1.6;}
+  .summary{display:grid;gap:8px;margin:16px 0;grid-template-columns:1fr 1fr;}
+  @media(max-width:620px){.summary{grid-template-columns:1fr;}}
+  .summary div{display:flex;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 13px;font-size:14px;}
+  .summary b{font-weight:600;}
+  .resultSample{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:14px 0;}
+  .hidden{display:none;}
+  .srcnote{font-size:12px;color:var(--muted);margin-top:22px;line-height:1.6;border-top:1px solid var(--line);padding-top:12px;}
+  .fs-line{padding:3px 8px;border-radius:5px;}
+  .fs-dim .fs-line:not(.cur){opacity:.28;}
+  .fs-blur .fs-line:not(.cur){filter:blur(2.3px);opacity:.75;}
+  .fs-underline .fs-line.cur{box-shadow:inset 0 -2px 0 var(--accent);}
+  .fs-dim .fs-line.cur,.fs-blur .fs-line.cur{background:rgba(255,208,120,.4);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar"><i id="prog"></i></div>
+
+  <section id="intro" class="intro">
+    <h1>Let's find your best reading setup</h1>
+    <p>A quick reading test, a bit like an eye exam. You'll see the same text shown different ways —
+       just pick <strong>whichever is easier for you to read</strong>. No wrong answers, and you can change anything later.</p>
+    <p class="sub">About 90 seconds · the options come from dyslexia reading research, but your own eyes decide.</p>
+    <div class="btns">
+      <button class="btn primary" id="startBtn">Start the reading test</button>
+      <button class="btn ghost" id="skipAll">Skip — use research-backed defaults</button>
+    </div>
+    <p class="srcnote">Based on the British Dyslexia Association Style Guide, Zorzi et al. (2012, PNAS) on letter spacing,
+      and studies on background colour — with the consistent finding that personal preference matters most.</p>
+  </section>
+
+  <section id="quiz" class="hidden">
+    <p class="prompt" id="qPrompt"></p>
+    <p class="sub" id="qSub"></p>
+    <div class="cards" id="qCards"></div>
+    <div class="btns">
+      <button class="btn ghost" id="noDiff">No difference / not sure</button>
+      <button class="btn ghost" id="backBtn">← Back</button>
+    </div>
+  </section>
+
+  <section id="result" class="hidden">
+    <h1>Here's your reading setup</h1>
+    <p>Built from your choices — here's how your text will look:</p>
+    <div class="resultSample" id="resultSample"></div>
+    <div class="summary" id="summary"></div>
+    <div class="btns">
+      <button class="btn primary" id="useBtn">Use these settings</button>
+      <button class="btn" id="redoBtn">Start over</button>
+    </div>
+  </section>
+</div>
+
+<script>
+const SAMPLE = "The quiet morning light moved slowly across the fields.";
+const LONG = "The quiet morning light moved slowly across the fields, and the little town below began to wake. A boy on a bicycle rattled past the shuttered shops, carrying a heavy bag of folded newspapers while the baker set out the first warm loaves.";
+const FS_LINES = ["the lines around it fade back a little,","this is the line you are reading now,","and the lines below it wait their turn."];
+
+const FONTS = { sans:'Verdana,Arial,sans-serif', comic:'"Comic Sans MS","Comic Sans",cursive,sans-serif', dyslexic:'var(--dys)', lexend:'"Lexend",system-ui,sans-serif' };
+const BGS = [
+  {v:'#faf7f0',label:'Off-white'},{v:'#f6ecd9',label:'Cream'},{v:'#ffe9d2',label:'Peach'},
+  {v:'#fbf3c9',label:'Pale yellow'},{v:'#e9eef7',label:'Pale blue'},{v:'#eceae6',label:'Light grey'},
+  {v:'#1c1f24',label:'Dark',dark:true},
+];
+const DEFAULTS = { fontKey:"sans", letterWide:true, line:1.5, size:19, lineLen:62, align:"left", bg:"#f6ecd9", contrast:"soft", focus:"dim", windowLines:0 };
+const profile = { ...DEFAULTS };
+let step = 0;
+const $ = (id)=>document.getElementById(id);
+
+function isDark(hex){ const c=hex.replace('#',''); const r=parseInt(c.substr(0,2),16),g=parseInt(c.substr(2,2),16),b=parseInt(c.substr(4,2),16); return (0.2126*r+0.7152*g+0.0722*b) < 110; }
+function fgFor(bg,contrast){ if(isDark(bg)) return contrast==='strong'?'#ffffff':'#e3e1db'; return contrast==='strong'?'#15120d':'#3a352c'; }
+function baseStyle(p, ov={}){
+  const bg = ov.bg || p.bg, contrast = ov.__contrast || p.contrast;
+  return {
+    fontFamily: ov.fontFamily || FONTS[p.fontKey],
+    fontSize: ov.fontSize || (p.size+'px'),
+    lineHeight: ov.lineHeight || String(p.line),
+    letterSpacing: ov.letterSpacing != null ? ov.letterSpacing : (p.letterWide?'0.09em':'0.02em'),
+    wordSpacing: ov.wordSpacing != null ? ov.wordSpacing : (p.letterWide?'0.18em':'normal'),
+    textAlign: ov.textAlign || p.align,
+    maxWidth: ov.maxWidth || (p.lineLen+'ch'),
+    color: ov.color || fgFor(bg, contrast),
+    background: bg, padding:'16px 18px',
+  };
+}
+const styleStr = (o)=>Object.entries(o).map(([k,v])=>`${k.replace(/[A-Z]/g,m=>'-'+m.toLowerCase())}:${v}`).join(';');
+
+const STEPS = [
+  { key:"fontKey", three:true, prompt:"Which lettering is clearest to you?", sub:"BDA recommends plain sans-serif fonts.",
+    opts:[{v:"sans",label:"Verdana"},{v:"comic",label:"Comic Sans"},{v:"dyslexic",label:"OpenDyslexic"}], ov:(v)=>({fontFamily:FONTS[v]}) },
+  { key:"letterWide", prompt:"Spacing between letters and words?", sub:"Wider spacing can reduce visual crowding (Zorzi 2012).",
+    opts:[{v:false,label:"Normal"},{v:true,label:"Wider"}], ov:(v)=>({letterSpacing:v?'0.09em':'0.02em',wordSpacing:v?'0.18em':'normal'}) },
+  { key:"line", prompt:"Space between the lines?", sub:"BDA suggests about 1.5.",
+    opts:[{v:1.5,label:"1.5 lines"},{v:2.0,label:"Extra airy"}], ov:(v)=>({lineHeight:String(v)}) },
+  { key:"size", prompt:"Which text size feels right?",
+    opts:[{v:19,label:"Standard"},{v:23,label:"Larger"}], ov:(v)=>({fontSize:v+'px'}) },
+  { key:"lineLen", stack:true, long:true, prompt:"How wide should the lines be?", sub:"Shorter lines are easier to track; ~60–70 characters is common.",
+    opts:[{v:45,label:"Narrower"},{v:68,label:"Wider"}], ov:(v)=>({maxWidth:v+'ch'}) },
+  { key:"align", stack:true, long:true, prompt:"How should the text line up?", sub:"BDA advises left-aligned, not justified.",
+    opts:[{v:"left",label:"Left-aligned"},{v:"justify",label:"Justified"}], ov:(v)=>({textAlign:v}) },
+  { key:"bg", palette:true, prompt:"Which background is easiest on your eyes?", sub:"A non-white background helps; warm tones often read best. Your preference wins.",
+    opts:BGS.map(b=>({v:b.v,label:b.label})), ov:(v)=>({bg:v}) },
+  { key:"contrast", prompt:"How dark should the text be?", sub:"Pure black on white can feel harsh for some readers.",
+    opts:[{v:"strong",label:"Strong"},{v:"soft",label:"Softer"}], ov:(v)=>({__contrast:v}) },
+  { key:"focus", three:true, focus:true, prompt:"When one line is in focus, what helps you most?", sub:"The reading window's signature choice.",
+    opts:[{v:"dim",label:"Dim the others"},{v:"blur",label:"Blur the others"},{v:"underline",label:"Underline this line"}] },
+  { key:"windowLines", prompt:"How much should you see at once?",
+    opts:[{v:0,label:"One line only"},{v:1,label:"A few lines"}], ov:(v)=>({}) },
+];
+
+function setProgress(f){ $("prog").style.width = Math.round(f*100)+"%"; }
+
+function cardInner(st, opt, i){
+  let body;
+  if(st.focus){
+    const style = baseStyle(profile);
+    style.fontSize='16px'; delete style.maxWidth;
+    const lines = FS_LINES.map((t,k)=>`<div class="fs-line ${k===1?'cur':''}">${t}</div>`).join("");
+    body = `<div class="sampleBox" style="background:${style.background}"><div class="sample fs-${opt.v}" style="${styleStr(style)}">${lines}</div></div>`;
+  } else {
+    const style = baseStyle(profile, st.ov(opt.v));
+    const text = st.long ? LONG : SAMPLE;
+    if(st.palette){ style.maxWidth='100%'; style.fontSize='16px'; }
+    body = `<div class="sampleBox" style="background:${style.background}"><div class="sample" style="${styleStr(style)}">${text}</div></div>`;
+  }
+  return `<span class="num">${i+1}</span><div class="cap">${opt.label}</div>${body}`;
+}
+
+function renderStep(){
+  $("intro").classList.add("hidden"); $("result").classList.add("hidden"); $("quiz").classList.remove("hidden");
+  const st = STEPS[step];
+  setProgress(step/STEPS.length);
+  $("qPrompt").textContent = st.prompt;
+  $("qSub").textContent = (st.sub? st.sub+"  " : "") + "Pick the easier one" + (st.opts.length<=3?` (press 1–${st.opts.length})`:"") + ".";
+  const cards = $("qCards");
+  cards.className = "cards" + (st.three?" three":"") + (st.stack?" stack":"") + (st.palette?" palette":"");
+  cards.innerHTML = "";
+  st.opts.forEach((opt,i)=>{
+    const btn = document.createElement("button"); btn.className="card"; btn.type="button";
+    btn.innerHTML = cardInner(st, opt, i);
+    btn.addEventListener("click", ()=>pick(opt.v));
+    cards.appendChild(btn);
+  });
+  $("backBtn").style.visibility = step===0?"hidden":"visible";
+}
+
+function pick(v){ profile[STEPS[step].key]=v; step++; if(step>=STEPS.length) showResult(); else renderStep(); }
+
+function showResult(){
+  setProgress(1);
+  $("quiz").classList.add("hidden"); $("result").classList.remove("hidden");
+  const style = baseStyle(profile); style.maxWidth='100%';
+  $("resultSample").innerHTML = `<div style="background:${style.background};padding:6px"><div class="sample" style="${styleStr(style)};max-width:${profile.lineLen}ch">${LONG}</div></div>`;
+  const L = {
+    fontKey:{sans:"Verdana (sans)",comic:"Comic Sans",dyslexic:"OpenDyslexic",lexend:"Lexend"}[profile.fontKey],
+    bg:(BGS.find(b=>b.v===profile.bg)||{}).label,
+    focus:{dim:"Dim others",blur:"Blur others",underline:"Underline line"}[profile.focus],
+  };
+  $("summary").innerHTML = [
+    ["Lettering",L.fontKey],["Letter spacing",profile.letterWide?"Wider":"Normal"],
+    ["Line spacing",profile.line>=2?"Airy":"1.5"],["Text size",profile.size>=23?"Larger":"Standard"],
+    ["Line width",profile.lineLen>=60?"Wider":"Narrower"],["Alignment",profile.align==="justify"?"Justified":"Left"],
+    ["Background",L.bg],["Contrast",profile.contrast==="strong"?"Strong":"Softer"],
+    ["Focus style",L.focus],["Reading window",profile.windowLines>0?"A few lines":"One line"],
+  ].map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join("");
+}
+
+function saveAndFinish(){
+  try{ localStorage.setItem("lexline.profile", JSON.stringify({ ...profile, ts:Date.now() })); }catch(e){}
+  $("useBtn").textContent = "Saved ✓"; $("useBtn").disabled = true;
+  // In the desktop app, tell the reader + overlay to re-apply the new profile live.
+  try{ window.lexDesktop && window.lexDesktop.profileChanged && window.lexDesktop.profileChanged(); }catch(e){}
+}
+
+$("startBtn").addEventListener("click", ()=>{ step=0; renderStep(); });
+$("skipAll").addEventListener("click", ()=>{ Object.assign(profile,DEFAULTS); showResult(); });
+$("noDiff").addEventListener("click", ()=>pick(profile[STEPS[step].key] ?? DEFAULTS[STEPS[step].key]));
+$("backBtn").addEventListener("click", ()=>{ if(step>0){ step--; renderStep(); } });
+$("redoBtn").addEventListener("click", ()=>{ step=0; Object.assign(profile,DEFAULTS); renderStep(); });
+$("useBtn").addEventListener("click", saveAndFinish);
+document.addEventListener("keydown",(e)=>{
+  if($("quiz").classList.contains("hidden")) return;
+  const st=STEPS[step]; if(!st) return; const n=parseInt(e.key,10);
+  if(n>=1 && n<=st.opts.length) pick(st.opts[n-1].v);
+});
+setProgress(0);
+</script>
+</body>
+</html>

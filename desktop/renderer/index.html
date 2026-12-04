@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lexline Reader</title>
+<style>
+  :root{
+    --doc-font:Verdana,Arial,sans-serif; --doc-size:19px; --doc-line:1.7; --doc-letter:0.04em;
+    --doc-word:normal; --doc-width:64ch; --doc-align:left; --doc-bg:#f6ecd9;
+    --accent:#c07a1e; --line:#ddd6c8; --fg:#2c2620; --muted:#6c6558;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);
+    background:var(--doc-bg);display:flex;flex-direction:column;}
+  #toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 14px;
+    background:#fff;border-bottom:1px solid var(--line);box-shadow:0 1px 3px rgba(0,0,0,.05);}
+  #toolbar .brand{display:flex;align-items:center;gap:8px;font-weight:700;}
+  #toolbar .brand svg{display:block;}
+  .tbtn{font:inherit;font-weight:600;border:1px solid var(--line);background:#f2ede2;color:var(--fg);
+    border-radius:9px;padding:8px 13px;cursor:pointer;}
+  .tbtn.primary{background:var(--accent);color:#fff;border-color:transparent;}
+  .tbtn:hover{filter:brightness(.98);}
+  input[type=file]{display:none;}
+  #url-input{flex:1;min-width:140px;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--fg);}
+  #status{font-size:12px;color:var(--muted);margin-left:auto;}
+  #scroll{flex:1;overflow-y:auto;}
+  #content{max-width:var(--doc-width);margin:34px auto;padding:0 24px 120px;
+    font-family:var(--doc-font);font-size:var(--doc-size);line-height:var(--doc-line);
+    letter-spacing:var(--doc-letter);word-spacing:var(--doc-word);text-align:var(--doc-align);}
+  #content h1{font-size:1.5em;line-height:1.25;margin:0 0 .8em;}
+  #content p{margin:0 0 1.1em;}
+  #empty{max-width:560px;margin:12vh auto;text-align:center;color:var(--muted);padding:0 20px;}
+  #empty h2{color:var(--fg);font-size:22px;}
+  #empty .big{display:inline-block;margin-top:10px;}
+</style>
+</head>
+<body>
+  <div id="toolbar">
+    <span class="brand">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="3" y="3" width="18" height="18" rx="5" fill="var(--accent)" opacity="0.16"/>
+        <rect x="6.5" y="7" width="11" height="2" rx="1" fill="currentColor" opacity="0.4"/>
+        <rect x="5.5" y="10.8" width="13" height="2.6" rx="1.3" fill="var(--accent)"/>
+        <rect x="6.5" y="15" width="8" height="2" rx="1" fill="currentColor" opacity="0.4"/>
+      </svg> Lexline Reader
+    </span>
+    <label class="tbtn primary" for="file-input">Open file…</label>
+    <input type="file" id="file-input" accept=".pdf,.txt,.md,.html,text/plain,application/pdf,text/html" />
+    <input type="url" id="url-input" placeholder="Paste a web page URL…" />
+    <button class="tbtn" id="url-go">Open page</button>
+    <button class="tbtn" id="chrome-go" title="Read whatever page is open in Google Chrome right now">↪ Read my Chrome tab</button>
+    <button class="tbtn" id="personalize" title="Tune fonts, spacing, colour and focus style with a short eye test">⚙ Personalize</button>
+    <span id="status"></span>
+  </div>
+  <div id="scroll">
+    <main id="content" aria-label="Reading area">
+      <div id="empty">
+        <h2>Open anything to read</h2>
+        <p>Open a <strong>PDF</strong>, a <strong>text file</strong>, or paste a <strong>web page URL</strong> — or drag a file onto this window. Lexline lays it out cleanly and turns on the reading window.</p>
+        <span class="big">⬆ Open file, or drag &amp; drop</span>
+      </div>
+    </main>
+  </div>
+  <script type="module" src="./loader.js"></script>
+</body>
+</html>

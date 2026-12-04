@@ -1,0 +1,14 @@
+OpenDyslexic font
+=================
+
+The OpenDyslexic font files in this directory (opendyslexic-*.woff2) are
+licensed under the SIL Open Font License, Version 1.1.
+
+- Project: https://opendyslexic.org/
+- Source:  https://github.com/antijingoist/opendyslexic
+- Packaged via @fontsource/opendyslexic (https://fontsource.org/fonts/opendyslexic)
+
+Full license text: https://openfontlicense.org/open-font-license-official-text/
+
+The OFL permits bundling and redistribution of the font with this application,
+including offline use, provided this notice is retained.
