@@ -2,7 +2,7 @@
 
 > Owner: Performance & Privacy engineer. This document states what Lexline does with data, in concrete terms an engineer can implement against and a user can be told in-UI. It does not change any interface in `INTERFACES.md`; it describes the privacy properties those interfaces are already designed to have (see `TECHNICAL_DECISIONS.md` ADR-2/ADR-3/ADR-6) and pins them down so future changes can be checked against them.
 
-**Headline: nothing leaves the device. Ever.** Lexline has no backend, no accounts, and no analytics. The only network traffic the app ever makes is a one-time, opt-in download of the MediaPipe model files — a static asset fetch, not a data upload (see §2).
+**Headline: your text never leaves the device.** Lexline has no backend, no accounts, and no analytics. Network traffic is limited to static library/model downloads (see §2) and, when the user highlights a single word, a dictionary lookup of **that one word only** (see §2a).
 
 ## 1. Data inventory
 
@@ -26,6 +26,14 @@ This is the single exception to "zero network calls," and it's worth being expli
 - **When it happens:** only on-demand, only when the user explicitly enables webcam mode (`webcamEnabled` / mode → `"auto-webcam"`), and typically only once per browser (subsequent loads may hit HTTP cache). Core reading (text, layout, manual line control) has **zero** network dependency, before or after this — per ADR-1/ADR-3, the reader works fully offline.
 - **Why it's a caveat, not a violation:** "local-first" and "nothing leaves the device" are both about *the user's data*, which this fetch does not touch. It is still worth disclosing plainly (see §4) because a user reasonably asking "does this app use the network at all" deserves an accurate "yes, once, to fetch a model, and here's exactly what for" rather than a technically-true-but-misleading blanket "no."
 - If a future change ever bundles the model locally instead of fetching from CDN (removing this caveat entirely), update this section and `TECHNICAL_DECISIONS.md` ADR-2 together.
+
+## 2a. Word-meaning lookups (dictionaryapi.dev)
+
+- **What happens:** when the user highlights a single word (double-click or drag), the reading engine (`overlay/inject.js`) requests `https://api.dictionaryapi.dev/api/v2/entries/en/<word>` to show its meaning. In the desktop app the request goes through the main process (`fetch-url`); in the browser it is a plain `fetch`.
+- **What is sent:** the single highlighted word, lower-cased, and nothing else — never the sentence, paragraph, document, title, or URL being read. Multi-word selections never trigger a lookup.
+- **What is kept:** results are cached in memory for the session only; nothing is written to disk.
+- **User control:** on by default; the **Word help** checkbox in the settings panel (`defineOnSelect` in `lexline.overlay.prefs`) turns it off, after which no lookup is ever made.
+- **Offline:** without internet the popup says the dictionary couldn't be reached; nothing else is affected.
 
 ## 3. `localStorage` contents and how to clear them
 

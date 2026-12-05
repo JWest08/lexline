@@ -22,6 +22,7 @@
   const DEFAULTS = {
     dim: 0.6, highlight: 0.28, windowLines: 0, smooth: true, active: false,
     voiceURI: "", pitch: 1, wpm: 200, wpmAuto: true, tutorialSeen: false,
+    defineOnSelect: true,
   };
   const WPM_BASELINE = 160; // a typical local TTS voice's words/min at rate 1.0
   const prefs = loadPrefs();
@@ -117,6 +118,26 @@
       .tut h4 { margin: 0 0 5px; font-size: 14px; } .tut p { margin: 0 0 12px; font-size: 13px; color: #4a453c; line-height: 1.5; }
       .tut-foot { display: flex; align-items: center; gap: 8px; }
       .tut-foot .prog { font-size: 12px; color: #9a9384; margin-right: auto; }
+
+      /* Word definition popup (highlight a word to see what it means) */
+      .defpop { position: fixed; left: 0; top: 0; z-index: ${Z + 5}; width: 320px; max-width: calc(100vw - 24px);
+        pointer-events: auto; display: none; font-family: Verdana, system-ui, -apple-system, sans-serif;
+        color: #2c2620; background: #fffdf7; border: 1px solid #e2dccf; border-radius: 14px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.22); padding: 12px 14px 14px; }
+      .defpop.open { display: block; }
+      .dhead { display: flex; align-items: center; gap: 8px; }
+      .dword { font-size: 20px; font-weight: 700; letter-spacing: 0.02em; }
+      .dphon { color: #6c6558; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+      .dsay { margin-left: auto; border: 1px solid #e2dccf; background: #f2ede2; border-radius: 9px;
+        font-size: 16px; padding: 4px 9px; cursor: pointer; }
+      .dsay:hover { filter: brightness(0.97); }
+      .dclose { border: 0; background: transparent; font-size: 20px; line-height: 1; cursor: pointer; color: #6c6558; }
+      .dbody { margin-top: 8px; font-size: 15px; line-height: 1.6; letter-spacing: 0.02em; }
+      .dsense { margin: 8px 0 0; }
+      .dpos { display: inline-block; font-size: 12px; font-style: italic; color: #fff; background: #c07a1e;
+        border-radius: 6px; padding: 0 7px; margin-right: 6px; }
+      .dex { color: #6c6558; font-style: italic; margin-top: 2px; }
+      .dmsg { color: #6c6558; }
     </style>
 
     <div class="layer"><div class="spot" style="display:none"></div><div class="band" style="display:none"></div></div>
@@ -160,6 +181,11 @@
         </div>
 
         <div class="sect">
+          <h3>Word help</h3>
+          <label class="row-inline"><input type="checkbox" id="lx-define"/> Show what a word means when I highlight it</label>
+        </div>
+
+        <div class="sect">
           <button class="linklike replay-tut">↻ Replay the tutorial</button>
           <p class="help">Move with <kbd>↑</kbd><kbd>↓</kbd>/<kbd>J</kbd><kbd>K</kbd>, <kbd>Space</kbd> next, click a line to jump, <kbd>Esc</kbd> off.</p>
         </div>
@@ -172,6 +198,13 @@
       <div class="tut-foot"><span class="prog"></span>
         <button class="btn skip">Skip</button><button class="btn primary next">Next</button></div>
     </div>
+
+    <div class="defpop" role="dialog" aria-label="Word meaning">
+      <div class="dhead"><span class="dword"></span><span class="dphon"></span>
+        <button class="dsay" title="Read the word and its meaning aloud" aria-label="Read aloud">🔊</button>
+        <button class="dclose" aria-label="Close">×</button></div>
+      <div class="dbody" aria-live="polite"></div>
+    </div>
   `;
 
   const $ = (s) => shadow.querySelector(s);
@@ -181,7 +214,7 @@
     dim: $("#lx-dim"), dimV: $("#lx-dim-v"), hl: $("#lx-hl"), hlV: $("#lx-hl-v"), win: $("#lx-win"), winV: $("#lx-win-v"),
     voice: $("#lx-voice"), pitch: $("#lx-pitch"), pitchV: $("#lx-pitch-v"),
     wpm: $("#lx-wpm"), wpmV: $("#lx-wpm-v"), wpmAuto: $("#lx-wpm-auto"), wpmMeasured: $(".wpm-measured"),
-    play: $(".play"), pause: $(".pause"), stop: $(".stop"),
+    play: $(".play"), pause: $(".pause"), stop: $(".stop"), define: $("#lx-define"),
   };
 
   // ---- page content model ------------------------------------------------
@@ -463,8 +496,125 @@
   $(".next").addEventListener("click", () => { if (tutIndex >= tutSteps.length - 1) endTutorial(); else { tutIndex++; showTutStep(); } });
   $(".skip").addEventListener("click", endTutorial);
 
+  // ---- word help: highlight a word → see (and hear) what it means ---------
+  // Works whether or not the reading window is on. Only a single highlighted
+  // word triggers it. Privacy: just that one word is sent to the free
+  // dictionary (dictionaryapi.dev) — never the surrounding text.
+  const defpop = $(".defpop"), dWord = $(".dword"), dPhon = $(".dphon"), dBody = $(".dbody");
+  const defCache = new Map();
+  let defToken = 0, defShown = null; // defShown: { word, spoken }
+
+  // "Reading," / “dog's” / (cats) → "reading" / "dog" / "cats"; "" if not one word.
+  function cleanWord(raw) {
+    let s = String(raw || "").trim().replace(/[’‘]/g, "'");
+    s = s.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, "").replace(/'s$/i, "");
+    if (!s || s.length > 40 || !/^[\p{L}][\p{L}'-]*$/u.test(s)) return "";
+    return s;
+  }
+
+  // dictionaryapi.dev response → { phonetic, senses: [{ pos, def, example }] } (≤3 senses).
+  function parseDefinitions(data) {
+    if (!Array.isArray(data)) return null;
+    const senses = [], seen = new Set();
+    let phonetic = "";
+    for (const entry of data) {
+      phonetic = phonetic || entry.phonetic || (entry.phonetics || []).find((p) => p.text)?.text || "";
+      for (const m of entry.meanings || []) {
+        const d = (m.definitions || [])[0];
+        if (!d?.definition || seen.has(m.partOfSpeech)) continue;
+        seen.add(m.partOfSpeech);
+        senses.push({ pos: m.partOfSpeech || "", def: d.definition, example: d.example || "" });
+        if (senses.length >= 3) return { phonetic, senses };
+      }
+    }
+    return senses.length ? { phonetic, senses } : null;
+  }
+
+  async function lookupWord(word) {
+    const key = word.toLowerCase();
+    if (defCache.has(key)) return defCache.get(key);
+    const url = "https://api.dictionaryapi.dev/api/v2/entries/en/" + encodeURIComponent(key);
+    // Desktop app: fetch via the main process; browser: plain fetch (the API allows CORS).
+    const text = window.lexDesktop?.fetchUrl ? await window.lexDesktop.fetchUrl(url) : await (await fetch(url)).text();
+    let result = null;
+    try { result = parseDefinitions(JSON.parse(text)); } catch {}
+    defCache.set(key, result);
+    return result;
+  }
+
+  function placeDefpop(rect) {
+    const w = defpop.offsetWidth || 320, h = defpop.offsetHeight || 160, m = 12;
+    let x = Math.min(Math.max(m, rect.left), innerWidth - w - m);
+    let y = rect.bottom + 10;
+    if (y + h > innerHeight - m) y = Math.max(m, rect.top - h - 10); // no room below → show above
+    defpop.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+  }
+
+  function hideDef() { defToken++; defShown = null; defpop.classList.remove("open"); }
+
+  function senseEl(s) {
+    const p = document.createElement("p"); p.className = "dsense";
+    if (s.pos) { const tag = document.createElement("span"); tag.className = "dpos"; tag.textContent = s.pos; p.appendChild(tag); }
+    p.appendChild(document.createTextNode(s.def));
+    if (s.example) { const ex = document.createElement("div"); ex.className = "dex"; ex.textContent = `“${s.example}”`; p.appendChild(ex); }
+    return p;
+  }
+  function setDefMsg(msg) { dBody.textContent = ""; const p = document.createElement("p"); p.className = "dmsg dsense"; p.textContent = msg; dBody.appendChild(p); }
+
+  async function showDef(word, rect) {
+    const token = ++defToken;
+    dWord.textContent = word; dPhon.textContent = "";
+    setDefMsg("Looking it up…");
+    defShown = { word, spoken: word };
+    defpop.classList.add("open"); placeDefpop(rect);
+    let res;
+    try { res = await lookupWord(word); }
+    catch { if (token === defToken) { setDefMsg("Couldn't reach the dictionary — check your internet connection."); placeDefpop(rect); } return; }
+    if (token !== defToken) return; // a newer word was highlighted meanwhile
+    if (!res) { setDefMsg("No meaning found for this word."); placeDefpop(rect); return; }
+    dPhon.textContent = res.phonetic;
+    dBody.textContent = "";
+    res.senses.forEach((s) => dBody.appendChild(senseEl(s)));
+    defShown.spoken = `${word}. ` + res.senses.map((s) => `${s.pos ? s.pos + ": " : ""}${s.def}`).join(" ... ");
+    placeDefpop(rect);
+  }
+
+  function speakDef() {
+    if (!synth || !defShown) return;
+    if (ttsPlaying) stopTTS(); else synth.cancel();
+    const u = new SpeechSynthesisUtterance(defShown.spoken);
+    const v = voiceFor(); if (v) u.voice = v;
+    u.rate = Math.min(1, rateFromWpm(prefs.wpm)); u.pitch = Number(prefs.pitch) || 1;
+    synth.speak(u);
+  }
+
+  const inLexline = (e) => (e.composedPath ? e.composedPath() : []).includes(host);
+  function onSelectEnd(e) {
+    if (!host.isConnected || !prefs.defineOnSelect || inLexline(e)) return;
+    setTimeout(() => { // let the browser finish updating the selection
+      const sel = window.getSelection();
+      if (!sel || sel.isCollapsed || !sel.rangeCount || isTyping()) return;
+      const word = cleanWord(sel.toString());
+      if (!word) return;
+      const rect = sel.getRangeAt(0).getBoundingClientRect();
+      if (!rect.width && !rect.height) return;
+      if (defShown && defShown.word === word && defpop.classList.contains("open")) return;
+      showDef(word, rect);
+    }, 0);
+  }
+  document.addEventListener("mouseup", onSelectEnd, true);
+  document.addEventListener("mousedown", (e) => { if (defpop.classList.contains("open") && !inLexline(e)) hideDef(); }, true);
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && defpop.classList.contains("open")) { e.stopImmediatePropagation(); hideDef(); }
+  }, true);
+  window.addEventListener("scroll", () => { if (defpop.classList.contains("open")) hideDef(); }, { passive: true });
+  $(".dclose").addEventListener("click", hideDef);
+  $(".dsay").addEventListener("click", speakDef);
+  els.define.addEventListener("change", () => { prefs.defineOnSelect = els.define.checked; savePrefs(); if (!prefs.defineOnSelect) hideDef(); });
+
   // ---- boot --------------------------------------------------------------
   applyPrefsToUI();
+  els.define.checked = prefs.defineOnSelect;
   openPanel(true);
   if (prefs.active) setActive(true);
   if (!prefs.tutorialSeen) setTimeout(runTutorial, 300);
@@ -476,6 +626,7 @@
   window.__lexline = {
     badgeClick: () => openPanel(),
     setActive, startTTS, stopTTS, runTutorial, recompute,
+    _define: { cleanWord, parseDefinitions, hideDef },
     _state: () => ({ active, lines: lines.length, blocks: blocks.length, index, playing: ttsPlaying, measured: wpmState.measured, wpm: prefs.wpm }),
     destroy() { setActive(false); if (synth) synth.onvoiceschanged = null; host.remove(); delete window.__lexline; },
   };

@@ -60,7 +60,7 @@ This uses your webcam to estimate which line you're reading and nudge the window
 
 ## 6. Privacy in one line
 
-Everything happens in your browser. No account, no cloud, no analytics. The only network use is a one-time download of the face model when you first enable the webcam. Full details in `docs/PRIVACY.md`.
+Everything happens in your browser. No account, no cloud, no analytics. The only network use is a one-time download of the face model when you first enable the webcam, and — when you highlight a word to see its meaning — looking up that single word in a free online dictionary. Turn word help off in the settings panel if you'd rather it never go online. Full details in `docs/PRIVACY.md`.
 
 ## 7. Quick troubleshooting
 

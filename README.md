@@ -22,7 +22,7 @@ Lexline shows on-screen text one line at a time: the line you're reading stays b
 > - *Screen Recording* — so "Read aloud" / auto-track can see the text under the band (first time you press ⌘⇧O or ⌘⇧F).
 > - *Automation → Google Chrome* — so "Read my Chrome tab" can grab the page you're viewing.
 >
-> Lexline runs entirely on your Mac. Nothing you read is uploaded anywhere.
+> Lexline runs entirely on your Mac. Nothing you read is uploaded anywhere. The one exception: when you highlight a single word to see its meaning, just that word is looked up in a free online dictionary ([dictionaryapi.dev](https://dictionaryapi.dev)). You can turn this off under **Word help** in the settings panel.
 
 *Currently Apple Silicon (M1/M2/M3…) only. Intel and Windows builds are future work.*
 
@@ -82,7 +82,7 @@ Lexline started as a webcam eye-tracking experiment, but a normal webcam's gaze 
 
 - **Overlay / OCR / read-aloud:** Electron, `desktopCapturer`, Tesseract.js, the Web Speech API
 - **Reader ingestion:** PDF.js, article extraction
-- **No analytics, no accounts, no network calls** beyond loading the OCR/PDF libraries
+- **No analytics, no accounts, no network calls** beyond loading the OCR/PDF libraries and looking up a highlighted word's meaning (only that one word is sent)
 
 See [`docs/PROJECT_STATE.md`](docs/PROJECT_STATE.md) for the full architecture and build history.
 
