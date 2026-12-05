@@ -247,8 +247,26 @@
     });
   }
 
+  // The text may scroll inside a box (e.g. the desktop Reader's #scroll) rather
+  // than the window. Line positions are stored in that scroller's content
+  // coordinates so the band stays glued to the text however the page scrolls.
+  let scroller = window;
+  function findScroller(el) {
+    for (let n = el; n && n !== document.body && n !== document.documentElement; n = n.parentElement) {
+      const oy = getComputedStyle(n).overflowY;
+      if ((oy === "auto" || oy === "scroll" || oy === "overlay") && n.scrollHeight > n.clientHeight + 1) return n;
+    }
+    return window;
+  }
+  const scrollerTop = () => (scroller === window ? 0 : scroller.getBoundingClientRect().top);
+  const scrollY = () => (scroller === window ? window.scrollY : scroller.scrollTop);
+  const viewH = () => (scroller === window ? window.innerHeight : scroller.clientHeight);
+  const toDocY = (vy) => vy - scrollerTop() + scrollY();   // viewport → content
+  const toViewY = (dy) => dy + scrollerTop() - scrollY();  // content → viewport
+
   function computeLines() {
     contentRoot = pickContentRoot();
+    scroller = findScroller(contentRoot);
     const rr = contentRoot.getBoundingClientRect();
     contentX = rr.left + window.scrollX; contentW = Math.max(120, rr.width);
     lines = []; blocks = [];
@@ -267,8 +285,8 @@
       }
       const rb = el.getBoundingClientRect();
       const bi = blocks.length, lineStart = lines.length;
-      merged.forEach((m) => lines.push({ top: m.top + window.scrollY, bottom: m.bottom + window.scrollY, blockIndex: bi }));
-      blocks.push({ el, text, words, top: rb.top + window.scrollY, bottom: rb.bottom + window.scrollY, lineStart, lineCount: merged.length });
+      merged.forEach((m) => lines.push({ top: toDocY(m.top), bottom: toDocY(m.bottom), blockIndex: bi }));
+      blocks.push({ el, text, words, top: toDocY(rb.top), bottom: toDocY(rb.bottom), lineStart, lineCount: merged.length });
     }
     if (index >= lines.length) index = Math.max(0, lines.length - 1);
   }
@@ -278,7 +296,7 @@
     if (!active || !lines.length) { spot.style.display = "none"; band.style.display = "none"; return; }
     const win = Math.max(0, prefs.windowLines | 0);
     const lo = Math.max(0, index - win), hi = Math.min(lines.length - 1, index + win);
-    const vTop = lines[lo].top - 4 - window.scrollY;
+    const vTop = toViewY(lines[lo].top) - 4;
     const height = (lines[hi].bottom - lines[lo].top) + 8;
     const vLeft = contentX - window.scrollX - 6, width = contentW + 12;
     for (const el of [spot, band]) {
@@ -290,8 +308,8 @@
   function centerActiveLine(smooth) {
     if (!lines.length) return;
     const L = lines[index];
-    const target = L.top - window.innerHeight / 2 + (L.bottom - L.top) / 2;
-    window.scrollTo({ top: Math.max(0, target), behavior: (smooth && prefs.smooth && !reduceMotion()) ? "smooth" : "auto" });
+    const target = L.top - viewH() / 2 + (L.bottom - L.top) / 2;
+    scroller.scrollTo({ top: Math.max(0, target), behavior: (smooth && prefs.smooth && !reduceMotion()) ? "smooth" : "auto" });
   }
 
   // ---- WPM auto-measure (from manual reading) ----------------------------
@@ -394,7 +412,7 @@
   function onClick(e) {
     if (!active) return;
     if ((e.composedPath ? e.composedPath() : []).includes(host)) return;
-    const y = e.clientY + window.scrollY;
+    const y = toDocY(e.clientY);
     let best = -1, bestD = Infinity;
     for (let i = 0; i < lines.length; i++) { const c = (lines[i].top + lines[i].bottom) / 2; const d = Math.abs(c - y); if (d < bestD) { bestD = d; best = i; } }
     if (best >= 0 && bestD < 60) { if (ttsPlaying) stopTTS(); setIndex(best, { center: false }); }
@@ -415,7 +433,7 @@
       setIndex(index, { center: true });
       if (!listening) { // only bind once — re-activating/reloading must not stack handlers
         listening = true;
-        window.addEventListener("scroll", onScroll, { passive: true });
+        window.addEventListener("scroll", onScroll, { passive: true, capture: true });
         window.addEventListener("keydown", onKey, true);
         window.addEventListener("click", onClick, true);
         window.addEventListener("resize", onResize);
@@ -424,7 +442,7 @@
       listening = false;
       stopTTS();
       spot.style.display = "none"; band.style.display = "none";
-      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("scroll", onScroll, { capture: true });
       window.removeEventListener("keydown", onKey, true);
       window.removeEventListener("click", onClick, true);
       window.removeEventListener("resize", onResize);
@@ -607,7 +625,7 @@
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && defpop.classList.contains("open")) { e.stopImmediatePropagation(); hideDef(); }
   }, true);
-  window.addEventListener("scroll", () => { if (defpop.classList.contains("open")) hideDef(); }, { passive: true });
+  window.addEventListener("scroll", (e) => { if (defpop.classList.contains("open") && !inLexline(e)) hideDef(); }, { passive: true, capture: true });
   $(".dclose").addEventListener("click", hideDef);
   $(".dsay").addEventListener("click", speakDef);
   els.define.addEventListener("change", () => { prefs.defineOnSelect = els.define.checked; savePrefs(); if (!prefs.defineOnSelect) hideDef(); });
