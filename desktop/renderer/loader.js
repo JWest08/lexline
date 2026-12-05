@@ -85,6 +85,12 @@ function extractHtml(html) {
 }
 
 // ---- render + apply engine --------------------------------------------
+function textColour(bg, contrast) {
+  const h = String(bg).replace("#", "");
+  const lum = 0.2126 * parseInt(h.substr(0, 2), 16) + 0.7152 * parseInt(h.substr(2, 2), 16) + 0.0722 * parseInt(h.substr(4, 2), 16);
+  if (lum < 110) return contrast === "strong" ? "#ffffff" : "#e3e1db";
+  return contrast === "strong" ? "#15120d" : "#3a352c";
+}
 function applyProfile() {
   let p = null;
   try { p = JSON.parse(localStorage.getItem("lexline.profile") || "null"); } catch {}
@@ -100,6 +106,7 @@ function applyProfile() {
     c.style.setProperty("--doc-align", p.align || "left");
     c.style.setProperty("--doc-bg", p.bg || "#f6ecd9");
     document.body.style.background = p.bg || "#f6ecd9";
+    c.style.color = textColour(p.bg || "#f6ecd9", p.contrast);
   }
 }
 
@@ -187,8 +194,21 @@ addEventListener("DOMContentLoaded", () => {
   addEventListener("dragover", (e) => e.preventDefault());
   addEventListener("drop", (e) => { e.preventDefault(); const f = e.dataTransfer?.files?.[0]; if (f) LexReader.openFile(f); });
   // Personalize (eye test) → re-apply the new profile to the open document live.
-  document.getElementById("personalize")?.addEventListener("click", () => window.lexDesktop?.openPersonalize?.());
-  window.lexDesktop?.onProfileUpdated?.(() => { applyProfile(); window.__lexline?.recompute?.(); });
+  document.getElementById("personalize")?.addEventListener("click", () => window.lexDesktop?.openSettings?.());
+  window.lexDesktop?.onProfileUpdated?.(() => { applyProfile(); window.__lexline?.reloadPrefs?.(); window.__lexline?.recompute?.(); });
+  // One-click read aloud: start from the current line; click again to stop.
+  const readBtn = document.getElementById("read-aloud");
+  const syncReadBtn = () => {
+    const playing = !!window.__lexline?._state?.().playing;
+    readBtn.textContent = playing ? "⏹ Stop reading" : "🔊 Read aloud";
+  };
+  readBtn?.addEventListener("click", () => {
+    const L = window.__lexline;
+    if (!L || !document.querySelector("#content p")) { setStatus("Open something to read first."); return; }
+    if (L._state().playing) L.stopTTS(); else L.startTTS();
+    syncReadBtn();
+  });
+  setInterval(() => readBtn && syncReadBtn(), 500); // reflect when reading finishes or Esc stops it
   // Electron "open file" menu bridge
   window.lexDesktop?.onOpenFilePath?.(async (path, bytes) => {
     const name = path.split("/").pop().replace(/\.[^.]+$/, "");

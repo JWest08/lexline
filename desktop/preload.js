@@ -15,6 +15,9 @@ contextBridge.exposeInMainWorld("lexDesktop", {
   openReaderNow: () => ipcRenderer.send("open-reader"),
   // Personalize (eye test): open it, announce a saved profile, react to changes.
   openPersonalize: () => ipcRenderer.send("open-personalize"),
+  openEyeTest: () => ipcRenderer.send("open-personalize"),
+  // Quick settings (read-aloud, font, spacing, colours) — no eye test needed.
+  openSettings: () => ipcRenderer.send("open-settings"),
   profileChanged: () => ipcRenderer.send("profile-changed"),
   onProfileUpdated: (cb) => ipcRenderer.on("profile-updated", () => cb()),
   // Reader: grab the URL of the page currently open in Chrome.

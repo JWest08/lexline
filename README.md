@@ -36,7 +36,7 @@ Lexline shows on-screen text one line at a time: the line you're reading stays b
 | `⌘⇧F` | Auto-track the text, hands-free |
 | `⌘⇧O` | Read the screen aloud |
 | `⌘⇧R` | Open the Reader (PDF / web / text) |
-| `⌘⇧P` | Personalize (the eye test) |
+| `⌘⇧P` | Settings — change read-aloud, font, spacing and colours instantly (the eye test is one click inside) |
 | `⌘⇧H` | Show the tutorial / help |
 | `⌘⇧W` | Show / hide the floating widget |
 

@@ -639,11 +639,19 @@
 
   // Re-scan the page after its content changes (e.g. a desktop reader loads a
   // new PDF/article into the same window). Avoids re-adding event listeners.
+  // Settings changed elsewhere (desktop Settings window): pick up speed, voice, dim.
+  function reloadPrefs() {
+    Object.assign(prefs, loadPrefs());
+    applyPrefsToUI(); els.define.checked = prefs.defineOnSelect;
+    if (voiceFor()) els.voice.value = prefs.voiceURI;
+    positionOverlay();
+  }
+
   function recompute() { if (active) { computeLines(); setIndex(Math.min(index, Math.max(0, lines.length - 1)), { center: false }); } }
 
   window.__lexline = {
     badgeClick: () => openPanel(),
-    setActive, startTTS, stopTTS, runTutorial, recompute,
+    setActive, startTTS, stopTTS, runTutorial, recompute, reloadPrefs,
     _define: { cleanWord, parseDefinitions, hideDef },
     _state: () => ({ active, lines: lines.length, blocks: blocks.length, index, playing: ttsPlaying, measured: wpmState.measured, wpm: prefs.wpm }),
     destroy() { setActive(false); if (synth) synth.onvoiceschanged = null; host.remove(); delete window.__lexline; },

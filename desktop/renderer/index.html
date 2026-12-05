@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Lexline Reader</title>
 <style>
+  @font-face{font-family:"OpenDyslexic";src:url("./shared/fonts/opendyslexic-400-normal.woff2") format("woff2");font-weight:400;}
+  @font-face{font-family:"OpenDyslexic";src:url("./shared/fonts/opendyslexic-700-normal.woff2") format("woff2");font-weight:700;}
   :root{
     --doc-font:Verdana,Arial,sans-serif; --doc-size:19px; --doc-line:1.7; --doc-letter:0.04em;
     --doc-word:normal; --doc-width:64ch; --doc-align:left; --doc-bg:#f6ecd9;
@@ -21,6 +23,7 @@
   .tbtn{font:inherit;font-weight:600;border:1px solid var(--line);background:#f2ede2;color:var(--fg);
     border-radius:9px;padding:8px 13px;cursor:pointer;}
   .tbtn.primary{background:var(--accent);color:#fff;border-color:transparent;}
+  .tbtn:disabled{opacity:.5;cursor:default;}
   .tbtn:hover{filter:brightness(.98);}
   input[type=file]{display:none;}
   #url-input{flex:1;min-width:140px;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--fg);}
@@ -51,7 +54,8 @@
     <input type="url" id="url-input" placeholder="Paste a web page URL…" />
     <button class="tbtn" id="url-go">Open page</button>
     <button class="tbtn" id="chrome-go" title="Read whatever page is open in Google Chrome right now">↪ Read my Chrome tab</button>
-    <button class="tbtn" id="personalize" title="Tune fonts, spacing, colour and focus style with a short eye test">⚙ Personalize</button>
+    <button class="tbtn primary" id="read-aloud" title="Read this document aloud from your current line (click again to stop)">🔊 Read aloud</button>
+    <button class="tbtn" id="personalize" title="Change read-aloud, fonts, spacing and colours instantly">⚙ Settings</button>
     <span id="status"></span>
   </div>
   <div id="scroll">

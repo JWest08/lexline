@@ -105,13 +105,26 @@ function openPersonalize() {
   });
   personalize.loadFile(path.join(__dirname, "renderer", "shared", "calibrate.html"));
 }
+// Quick settings: change read-aloud, font, spacing, colours and focus style
+// instantly, without retaking the eye test (which stays one click away).
+let settingsWin = null;
+function openSettings() {
+  if (settingsWin && !settingsWin.isDestroyed()) { settingsWin.focus(); return; }
+  settingsWin = new BrowserWindow({
+    width: 620, height: 860, title: "Lexline Settings",
+    backgroundColor: "#ece7dd",
+    webPreferences: { preload: path.join(__dirname, "preload.js") },
+  });
+  settingsWin.loadFile(path.join(__dirname, "renderer", "settings.html"));
+}
 function broadcastProfile() {
-  for (const w of [reader, overlay, tutorial]) {
+  for (const w of [reader, overlay, tutorial, settingsWin]) {
     if (w && !w.isDestroyed()) w.webContents.send("profile-updated");
   }
 }
 ipcMain.on("profile-changed", broadcastProfile);
 ipcMain.on("open-personalize", openPersonalize);
+ipcMain.on("open-settings", openSettings);
 
 // Tutorial → "Got it": remember it so first-run doesn't show again, then close.
 ipcMain.on("tutorial-done", () => {
@@ -190,7 +203,7 @@ ipcMain.on("widget-action", (_e, action) => {
   else if (action === "auto-find") startAutoFind();
   else if (action === "ocr") startOcrRead();
   else if (action === "open-reader") openReader();
-  else if (action === "personalize") openPersonalize();
+  else if (action === "personalize") openSettings();
   else if (action === "help") openTutorial();
 });
 
@@ -223,7 +236,7 @@ app.whenReady().then(() => {
   // Reopen the tutorial / help anytime.
   globalShortcut.register("CommandOrControl+Shift+H", openTutorial);
   // Personalize (eye test).
-  globalShortcut.register("CommandOrControl+Shift+P", openPersonalize);
+  globalShortcut.register("CommandOrControl+Shift+P", openSettings);
   // Show/hide the floating widget.
   globalShortcut.register("CommandOrControl+Shift+W", toggleWidget);
 

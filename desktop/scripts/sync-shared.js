@@ -19,3 +19,12 @@ for (const f of FILES) {
   fs.copyFileSync(from, to);
   console.log("synced", f);
 }
+
+// OpenDyslexic (OFL) so the font choice actually renders in the desktop app.
+const fontsSrc = path.join(root, "..", "src", "reader", "fonts");
+const fontsDst = path.join(dst, "fonts");
+fs.mkdirSync(fontsDst, { recursive: true });
+for (const f of ["opendyslexic-400-normal.woff2", "opendyslexic-700-normal.woff2", "OFL.txt"]) {
+  fs.copyFileSync(path.join(fontsSrc, f), path.join(fontsDst, f));
+}
+console.log("synced fonts");
